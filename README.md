@@ -165,7 +165,7 @@ The main objective of FashionPOS is to develop a practical retail management sol
 It combines everyday clothing store operations with database-driven analytics, transaction management, and query performance optimization.
 
 ## Author
-Shanza
+**Shanza**
 BS Computer Science Student
 
 ## License
