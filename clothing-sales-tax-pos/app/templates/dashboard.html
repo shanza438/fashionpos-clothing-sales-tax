@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard | LibasPOS{% endblock %}
+{% block page_heading %}Executive Dashboard{% endblock %}
+
+{% block content %}
+
+<div class="page-intro">
+    <div>
+        <h1>Store Overview &amp; Live Analytics</h1>
+        <p>Real-time retail metrics computed directly via MongoDB aggregation pipelines across {{ "{:,}".format(kpis.product_count or 0) }} products and {{ "{:,}".format(kpis.order_count or 0) }} orders.</p>
+    </div>
+    <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <a href="{{ url_for('pos') }}" class="btn btn-primary">New POS Sale</a>
+        <a href="{{ url_for('mongodb_lab') }}" class="btn btn-secondary">MongoDB &amp; Explain Lab</a>
+    </div>
+</div>
+
+<!-- KPI STAT CARDS -->
+<div class="stats-grid">
+
+    <a href="{{ url_for('invoices') }}" class="stat-card sc-green">
+        <div class="stat-top">
+            <span class="stat-label">Gross Revenue</span>
+            <div class="stat-icon icon-green">
+                <svg viewBox="0 0 20 20" fill="currentColor" width="20" height="20"><path d="M8.433 7.418c.155-.103.346-.196.567-.267v1.698a2.305 2.305 0 01-.567-.267C8.07 8.34 8 8.114 8 8c0-.114.07-.34.433-.582zM11 12.849v-1.698c.22.071.412.164.567.267.364.243.433.468.433.582 0 .114-.07.34-.433.582a2.305 2.305 0 01-.567.267z"/><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-13a1 1 0 10-2 0v.092a4.535 4.535 0 00-1.676.662C6.602 6.234 6 7.009 6 8c0 .99.602 1.765 1.324 2.246.48.32 1.054.545 1.676.662v1.941c-.391-.127-.68-.317-.843-.504a1 1 0 10-1.51 1.31c.562.649 1.413 1.076 2.353 1.253V15a1 1 0 102 0v-.092a4.535 4.535 0 001.676-.662C13.398 13.766 14 12.991 14 12c0-.99-.602-1.765-1.324-2.246A4.535 4.535 0 0011 9.092V7.151c.391.127.68.317.843.504a1 1 0 101.511-1.31c-.563-.649-1.413-1.076-2.354-1.253V5z" clip-rule="evenodd"/></svg>
+            </div>
+        </div>
+        <div class="stat-value">{{ format_currency(kpis.total_revenue or 0) }}</div>
+        <div class="stat-note">Cumulative completed sales &rarr;</div>
+    </a>
+
+    <a href="{{ url_for('reports') }}" class="stat-card sc-gold">
+        <div class="stat-top">
+            <span class="stat-label">Sales Tax Collected</span>
+            <div class="stat-icon icon-gold">
+                <svg viewBox="0 0 20 20" fill="currentColor" width="20" height="20"><path fill-rule="evenodd" d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4zm2 6a1 1 0 011-1h6a1 1 0 110 2H7a1 1 0 01-1-1zm1 3a1 1 0 100 2h6a1 1 0 100-2H7z" clip-rule="evenodd"/></svg>
+            </div>
+        </div>
+        <div class="stat-value">{{ format_currency(kpis.tax_collected or 0) }}</div>
+        <div class="stat-note">FBR / GST liability summary &rarr;</div>
+    </a>
+
+    <a href="{{ url_for('customers') }}" class="stat-card sc-blue">
+        <div class="stat-top">
+            <span class="stat-label">Completed Orders</span>
+            <div class="stat-icon icon-blue">
+                <svg viewBox="0 0 20 20" fill="currentColor" width="20" height="20"><path d="M9 2a1 1 0 000 2h2a1 1 0 100-2H9z"/><path fill-rule="evenodd" d="M4 5a2 2 0 012-2 3 3 0 003 3h2a3 3 0 003-3 2 2 0 012 2v11a2 2 0 01-2 2H6a2 2 0 01-2-2V5zm9.707 5.707a1 1 0 00-1.414-1.414L9 12.586l-1.293-1.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
+            </div>
+        </div>
+        <div class="stat-value">{{ "{:,}".format(kpis.order_count or 0) }}</div>
+        <div class="stat-note">Avg order: {{ format_currency(kpis.avg_order_value or 0) }}</div>
+    </a>
+
+    <a href="{{ url_for('inventory') }}?filter=low" class="stat-card sc-red">
+        <div class="stat-top">
+            <span class="stat-label">Low Stock Alerts</span>
+            <div class="stat-icon icon-red">
+                <svg viewBox="0 0 20 20" fill="currentColor" width="20" height="20"><path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
+            </div>
+        </div>
+        <div class="stat-value">{{ kpis.low_stock_count or 0 }} Items</div>
+        <div class="stat-note" style="color:var(--danger)">Below reorder threshold &rarr;</div>
+    </a>
+
+</div>
+
+<!-- REVENUE CHART & CATEGORY MIX -->
+<div class="dashboard-grid">
+
+    <div class="card">
+        <div class="table-header">
+            <div>
+                <h3 class="card-title">Monthly Revenue &amp; Sales Tax Trend</h3>
+                <small class="card-subtitle">Pipeline 1: $match &rarr; $project &rarr; $group &rarr; $sort</small>
+            </div>
+            <span class="badge badge-primary">Live Aggregation</span>
+        </div>
+        <div class="chart-container">
+            <canvas id="dashboardRevenueChart"></canvas>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="table-header">
+            <div>
+                <h3 class="card-title">Top Categories by Revenue</h3>
+                <small class="card-subtitle">Departmental sales share across catalog</small>
+            </div>
+            <a href="{{ url_for('reports') }}" class="btn btn-sm btn-secondary">All Reports</a>
+        </div>
+        <div class="chart-container" style="height:260px;">
+            <canvas id="dashboardCategoryChart"></canvas>
+        </div>
+    </div>
+
+</div>
+
+<!-- RECENT INVOICES TABLE -->
+<div class="table-card">
+    <div class="table-header">
+        <div>
+            <h3 class="card-title">Recent Invoices</h3>
+            <small class="card-subtitle">Latest sales with embedded line items and atomic payment settlement</small>
+        </div>
+        <a href="{{ url_for('invoices') }}" class="btn btn-secondary">
+            View All Invoices &rarr;
+        </a>
+    </div>
+
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Invoice #</th>
+                    <th>Customer</th>
+                    <th>Date &amp; Time</th>
+                    <th>Items</th>
+                    <th>Tax Collected</th>
+                    <th>Grand Total</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for inv in recent_invoices %}
+                <tr>
+                    <td><strong>{{ inv.invoice_no }}</strong></td>
+                    <td>{{ inv.customer_name }}</td>
+                    <td><small style="color:var(--text-secondary)">{{ inv.date }}</small></td>
+                    <td><span class="badge badge-secondary">{{ inv.items_count }} items</span></td>
+                    <td>{{ format_currency(inv.tax) }}</td>
+                    <td><strong>{{ format_currency(inv.total) }}</strong></td>
+                    <td><span class="badge badge-success">{{ inv.status | upper }}</span></td>
+                    <td>
+                        <button type="button" class="btn btn-sm btn-secondary" onclick="loadReceipt('{{ inv.id }}')">
+                            Receipt
+                        </button>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="8" style="text-align:center; padding:36px; color:var(--muted)">
+                        No invoices recorded yet. Open the Point of Sale register to create your first transaction.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    const rawTrends = {{ monthly_trends | tojson }};
+    const rawCategories = {{ category_revenue | tojson }};
+    if (rawTrends && rawTrends.length > 0) {
+        initDashboardChart(rawTrends);
+    }
+    if (rawCategories && rawCategories.length > 0) {
+        initDashboardCategoryChart(rawCategories);
+    }
+});
+</script>
+{% endblock %}

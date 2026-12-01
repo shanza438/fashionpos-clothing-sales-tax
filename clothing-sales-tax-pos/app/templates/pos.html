@@ -1,0 +1,221 @@
+{% extends "base.html" %}
+
+{% block title %}Point of Sale | LibasPOS{% endblock %}
+{% block page_heading %}Point of Sale Register{% endblock %}
+
+{% block content %}
+
+<div class="page-intro">
+    <div>
+        <h1>New Retail Sale</h1>
+        <p>Select apparel items, apply optional discounts and FBR GST tax rates, and finalize checkout atomically.</p>
+    </div>
+    <a href="{{ url_for('invoices') }}" class="btn btn-secondary">Recent Receipts</a>
+</div>
+
+<div class="pos-layout">
+
+    <!-- LEFT: PRODUCT CATALOG -->
+    <div class="pos-catalog-panel card">
+
+        <div class="pos-filter-bar">
+            <div class="search-input-wrap">
+                <svg class="search-icon" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z" clip-rule="evenodd"/></svg>
+                <input type="text"
+                       class="form-control"
+                       id="posSearchInput"
+                       placeholder="Search clothing by name or SKU (uses MongoDB $text index)..."
+                       autocomplete="off">
+            </div>
+
+            <div class="category-pills">
+                <button type="button" class="cat-pill active" onclick="filterCategory('', this)">All Categories</button>
+                {% for cat in categories %}
+                    <button type="button" class="cat-pill" onclick="filterCategory('{{ cat._id }}', this)">
+                        {{ cat.name }}
+                    </button>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="pos-product-grid" id="posProductGrid">
+            {% for prod in products %}
+            <button type="button"
+                    class="pos-product-card {% if prod.stock <= 0 %}out-of-stock{% endif %}"
+                    data-id="{{ prod.id }}"
+                    data-name="{{ prod.name }}"
+                    data-sku="{{ prod.sku }}"
+                    data-price="{{ prod.price }}"
+                    data-tax="{{ prod.tax_rate }}"
+                    data-stock="{{ prod.stock }}"
+                    onclick="addToPosCartFromEl(this)">
+                <div class="prod-card-top">
+                    <span class="badge badge-secondary" style="font-size:10px;">{{ prod.category }}</span>
+                    {% if prod.stock <= 0 %}
+                        <span class="badge badge-danger">Out of Stock</span>
+                    {% elif prod.stock <= 10 %}
+                        <span class="badge badge-warning">{{ prod.stock }} left</span>
+                    {% else %}
+                        <span class="badge badge-success">{{ prod.stock }} in stock</span>
+                    {% endif %}
+                </div>
+
+                <div class="prod-card-info">
+                    <strong class="prod-name">{{ prod.name }}</strong>
+                    <small class="prod-sku">{{ prod.sku }}</small>
+                </div>
+
+                <div class="prod-card-bottom">
+                    <div class="prod-price">{{ format_currency(prod.price) }}</div>
+                    <span class="prod-tax-tag">+{{ prod.tax_rate }}% GST</span>
+                </div>
+            </button>
+            {% endfor %}
+        </div>
+
+    </div>
+
+    <!-- RIGHT: ORDER CART & CHECKOUT -->
+    <div class="pos-cart-panel card">
+        <div class="cart-header">
+            <div style="display:flex; align-items:center; gap:8px;">
+                <h3 class="card-title">Order Register</h3>
+                <span id="cartItemsCountBadge" class="badge badge-primary">0 items</span>
+            </div>
+            <button type="button" class="btn btn-sm btn-secondary" onclick="clearCart()">Clear Cart</button>
+        </div>
+
+        <!-- CUSTOMER SELECTOR + SEARCH -->
+        <div class="form-group">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                <label for="posCustomerSelect" style="margin:0;">Customer</label>
+                <button type="button" class="btn btn-sm btn-outline" onclick="openPosQuickCustomerModal()" style="padding:3px 9px; font-size:11px;">
+                    + Quick Register
+                </button>
+            </div>
+            <input type="text"
+                   id="posCustomerSearch"
+                   class="form-control"
+                   placeholder="Filter customers by name or phone..."
+                   style="margin-bottom:6px; font-size:12.5px; padding:7px 11px;">
+            <select id="posCustomerSelect" class="form-control">
+                <option value="">Walk-in Guest</option>
+                {% for cust in customers %}
+                    <option value="{{ cust._id }}">{{ cust.name }} ({{ cust.phone }})</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <!-- CART ITEMS LIST -->
+        <div class="cart-items-container" id="posCartContainer">
+            <div class="cart-empty-state">
+                <div style="font-size:32px; margin-bottom:6px;">🛒</div>
+                <p style="font-weight:600; color:var(--text-secondary);">Cart is empty</p>
+                <small style="color:var(--muted)">Select any clothing item from the catalog to start a sale.</small>
+            </div>
+        </div>
+
+        <!-- FINANCIAL TOTALS -->
+        <div class="pos-totals-box">
+            <div class="total-row">
+                <span>Taxable Subtotal:</span>
+                <strong id="posSubtotal">Rs. 0.00</strong>
+            </div>
+
+            <div class="total-row">
+                <label for="posDiscountPercent" style="margin:0; font-size:13px;">Discount (%):</label>
+                <input type="number" id="posDiscountPercent" min="0" max="100" step="1" value="0"
+                       style="width:72px; text-align:right; padding:4px 8px; border:1.5px solid var(--border); border-radius:6px; font-weight:700; font-size:13px;"
+                       oninput="renderPosCart()">
+            </div>
+
+            <div class="total-row" id="posDiscountRow" style="display:none; color:var(--primary-dark);">
+                <span>Discount Saved:</span>
+                <strong id="posDiscountAmount">-Rs. 0.00</strong>
+            </div>
+
+            <div class="total-row">
+                <span>GST / Sales Tax:</span>
+                <strong id="posTaxAmount" style="color:var(--orange)">Rs. 0.00</strong>
+            </div>
+
+            <div class="total-row grand-total">
+                <span>Grand Total:</span>
+                <strong id="posGrandTotal">Rs. 0.00</strong>
+            </div>
+        </div>
+
+        <!-- PAYMENT METHOD -->
+        <div class="form-group">
+            <label>Payment Tender Method</label>
+            <div class="payment-method-selector">
+                <label class="pay-method-pill active">
+                    <input type="radio" name="paymentMethod" value="cash" checked>
+                    Cash
+                </label>
+                <label class="pay-method-pill">
+                    <input type="radio" name="paymentMethod" value="card">
+                    Card
+                </label>
+                <label class="pay-method-pill">
+                    <input type="radio" name="paymentMethod" value="mobile_pay">
+                    Mobile Pay
+                </label>
+            </div>
+        </div>
+
+        <button type="button"
+                class="btn btn-primary btn-checkout"
+                id="btnCheckout"
+                disabled
+                onclick="submitCheckout()">
+            Complete Sale (Atomic Transaction)
+        </button>
+
+        <div style="margin-top:10px; font-size:11.5px; color:var(--muted); text-align:center;">
+            Atomic commit across invoices, payments, inventory, and stock movements.
+        </div>
+    </div>
+
+</div>
+
+<!-- QUICK CUSTOMER REGISTRATION MODAL (POS) -->
+<div id="posQuickCustomerModal" class="modal-backdrop" style="display:none;">
+    <div class="modal-box">
+        <div class="modal-header">
+            <h3>Quick Register Customer</h3>
+            <button type="button" class="modal-close" onclick="closePosQuickCustomerModal()">×</button>
+        </div>
+
+        <form id="posQuickCustomerForm" onsubmit="submitPosQuickCustomer(event)">
+            <div class="form-group">
+                <label for="quickCustName">Customer Name *</label>
+                <input type="text" id="quickCustName" class="form-control" placeholder="e.g. Fatima Tariq" required>
+            </div>
+
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label for="quickCustPhone">Phone Number *</label>
+                    <input type="text" id="quickCustPhone" class="form-control" placeholder="0300-1234567" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="quickCustEmail">Email Address</label>
+                    <input type="email" id="quickCustEmail" class="form-control" placeholder="customer@example.com">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="quickCustAddress">Address / City</label>
+                <input type="text" id="quickCustAddress" class="form-control" placeholder="Lahore, Pakistan">
+            </div>
+
+            <div class="modal-actions">
+                <button type="button" class="btn btn-secondary" onclick="closePosQuickCustomerModal()">Cancel</button>
+                <button type="submit" class="btn btn-primary" id="btnSaveQuickCust">Save &amp; Select</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% endblock %}

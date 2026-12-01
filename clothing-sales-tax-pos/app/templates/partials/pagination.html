@@ -1,0 +1,38 @@
+{% macro render_pagination(pagination, endpoint) %}
+{% if pagination and pagination.total_count > 0 %}
+<div class="pagination-bar">
+    <div class="pagination-info">
+        Showing <strong>{{ pagination.start_idx }}–{{ pagination.end_idx }}</strong> of <strong>{{ "{:,}".format(pagination.total_count) }}</strong> records
+    </div>
+
+    <div class="pagination-controls">
+        {% set args = request.args.to_dict() %}
+
+        {% if pagination.has_prev %}
+            {% set _ = args.update({'page': pagination.page - 1}) %}
+            <a class="page-btn" href="{{ url_for(endpoint, **args) }}">Prev</a>
+        {% else %}
+            <span class="page-btn disabled">Prev</span>
+        {% endif %}
+
+        {% for p in pagination.pages %}
+            {% if p is none %}
+                <span class="page-ellipsis">...</span>
+            {% elif p == pagination.page %}
+                <span class="page-btn active">{{ p }}</span>
+            {% else %}
+                {% set _ = args.update({'page': p}) %}
+                <a class="page-btn" href="{{ url_for(endpoint, **args) }}">{{ p }}</a>
+            {% endif %}
+        {% endfor %}
+
+        {% if pagination.has_next %}
+            {% set _ = args.update({'page': pagination.page + 1}) %}
+            <a class="page-btn" href="{{ url_for(endpoint, **args) }}">Next</a>
+        {% else %}
+            <span class="page-btn disabled">Next</span>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+{% endmacro %}

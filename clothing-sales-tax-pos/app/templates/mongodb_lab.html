@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+
+{% block title %}MongoDB &amp; Explain Lab | LibasPOS{% endblock %}
+{% block page_heading %}MongoDB Architecture &amp; explain() Benchmark Lab{% endblock %}
+
+{% block content %}
+
+<div class="page-intro">
+    <div>
+        <h1>MongoDB Engineering &amp; Performance Lab</h1>
+        <p>Live inspection of all {{ overview.collection_count }} collections, schema design (embedding vs. referencing), active B-Tree &amp; Text indexes, and real-time <code>explain()</code> benchmarks.</p>
+    </div>
+    <button type="button" id="btnRunExplain" class="btn btn-primary" onclick="runLiveExplainBenchmark()">
+        Run Live explain() Benchmark
+    </button>
+</div>
+
+<!-- SUMMARY METRICS -->
+<div class="stats-grid">
+    <div class="stat-card sc-green">
+        <div class="stat-top">
+            <span class="stat-label">Connection Mode</span>
+            <div class="stat-icon icon-green">DB</div>
+        </div>
+        <div class="stat-value">{{ overview.status.mode }}</div>
+        <div class="stat-note">Database: <code>{{ overview.status.database }}</code></div>
+    </div>
+
+    <div class="stat-card sc-blue">
+        <div class="stat-top">
+            <span class="stat-label">Total Seeded Documents</span>
+            <div class="stat-icon icon-blue">#</div>
+        </div>
+        <div class="stat-value">{{ "{:,}".format(overview.total_documents) }}</div>
+        <div class="stat-note">Across {{ overview.collection_count }} MongoDB collections</div>
+    </div>
+
+    <div class="stat-card sc-gold">
+        <div class="stat-top">
+            <span class="stat-label">Monetary Precision</span>
+            <div class="stat-icon icon-gold">128</div>
+        </div>
+        <div class="stat-value">BSON Decimal128</div>
+        <div class="stat-note">IEEE 754-2008 exact tax math</div>
+    </div>
+
+    <div class="stat-card sc-purple">
+        <div class="stat-top">
+            <span class="stat-label">Transaction Engine</span>
+            <div class="stat-icon icon-purple">TX</div>
+        </div>
+        <div class="stat-value">{{ "Replica Set ACID" if overview.status.replica_set else "Compensating Atomic" }}</div>
+        <div class="stat-note">4-collection checkout atomicity</div>
+    </div>
+</div>
+
+<!-- LIVE EXPLAIN() BENCHMARK RESULTS -->
+<div class="card" style="margin-bottom:22px;">
+    <div class="table-header">
+        <div>
+            <h3 class="card-title">Live MongoDB <code>explain("executionStats")</code> Before vs. After Benchmark</h3>
+            <small class="card-subtitle">Compares unindexed <code>COLLSCAN</code> ($natural) against B-Tree <code>IXSCAN</code> and inverted <code>TEXT</code> index plans on your live dataset.</small>
+        </div>
+        <span class="badge badge-primary">Safe Live Query Planner</span>
+    </div>
+
+    <div id="explainResultsContainer">
+        <div style="text-align:center; padding:28px; color:var(--muted); background:var(--surface-alt); border-radius:var(--radius); border:1px dashed var(--border-strong);">
+            Click <strong>"Run Live explain() Benchmark"</strong> above to execute real-time before/after index comparisons against MongoDB.
+        </div>
+    </div>
+</div>
+
+<!-- SCHEMA DESIGN: EMBEDDING VS REFERENCING -->
+<div class="dashboard-grid equal-2">
+    <div class="card">
+        <h3 class="card-title" style="margin-bottom:10px;">Schema Design: Embedding vs. Referencing</h3>
+        <div style="display:flex; flex-direction:column; gap:10px; font-size:13px; color:var(--text-secondary);">
+            <div class="detail-box">
+                <span class="detail-label" style="color:var(--primary-dark);">Embedded: Invoice Line Items (<code>invoices.items[]</code>)</span>
+                <p>Freezes historical price, SKU, and tax_rate snapshots at sale time so future catalog edits never alter past FBR tax invoices. Eliminates joins on receipt print.</p>
+            </div>
+            <div class="detail-box">
+                <span class="detail-label" style="color:var(--blue);">Referenced: Customers &amp; Categories (<code>ObjectId</code>)</span>
+                <p>Prevents unbounded array growth past MongoDB's 16MB document limit and keeps customer profiles / category names normalized in one place.</p>
+            </div>
+            <div class="detail-box">
+                <span class="detail-label" style="color:var(--gold-dark);">Referenced 1:1: Inventory (<code>inventory.product_id</code>)</span>
+                <p>Isolates high-frequency atomic <code>$inc</code> stock decrements from relatively static product catalog documents to minimize write contention.</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <h3 class="card-title" style="margin-bottom:10px;">Aggregation Pipelines &amp; Advanced Features</h3>
+        <div style="display:flex; flex-direction:column; gap:8px; font-size:13px; color:var(--text-secondary);">
+            <div><strong>1. Monthly Revenue &amp; Tax Trend:</strong> <code>$match &rarr; $project &rarr; $group &rarr; $sort</code></div>
+            <div><strong>2. Top 10 Best-Selling Products:</strong> <code>$match &rarr; $unwind &rarr; $group &rarr; $lookup &rarr; $sort &rarr; $limit</code></div>
+            <div><strong>3. FBR Sales Tax Slab Breakdown:</strong> <code>$match &rarr; $unwind &rarr; $group (tax_rate) &rarr; $sort</code></div>
+            <div><strong>4. Customer Lifetime Value (CLV / RFM):</strong> <code>$match &rarr; $group &rarr; $lookup &rarr; $sort &rarr; $limit</code></div>
+            <div><strong>5. Warehouse Valuation &amp; Alerts:</strong> <code>$lookup &rarr; $project &rarr; $facet</code></div>
+            <div><strong>6. Category Revenue &amp; Tax Share:</strong> Multi-stage <code>$unwind</code> + chained <code>$lookup</code></div>
+            <div><strong>7. Advanced Features:</strong> Multi-document <code>session.start_transaction()</code> checkout &amp; <code>$text</code> full-text search index.</div>
+        </div>
+    </div>
+</div>
+
+<!-- ALL 9 COLLECTIONS & INDEXES TABLE -->
+<div class="table-card">
+    <div class="table-header">
+        <div>
+            <h3 class="card-title">9 Collections &amp; Active Indexes</h3>
+            <small class="card-subtitle">Live document counts and index definitions read directly from MongoDB</small>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Collection</th>
+                    <th>Documents</th>
+                    <th>Purpose</th>
+                    <th>Active Indexes</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for col in overview.collections %}
+                <tr>
+                    <td><code class="code-chip">{{ col.name }}</code></td>
+                    <td><strong>{{ "{:,}".format(col.count) }}</strong></td>
+                    <td style="color:var(--text-secondary);">{{ col.purpose }}</td>
+                    <td>
+                        <div style="display:flex; flex-wrap:wrap; gap:5px;">
+                            {% for idx in col.indexes %}
+                            <span class="badge {% if idx.unique %}badge-primary{% else %}badge-secondary{% endif %}" title="{{ idx.keys }}">
+                                {{ idx.name }} ({{ idx.keys }})
+                            </span>
+                            {% endfor %}
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% endblock %}

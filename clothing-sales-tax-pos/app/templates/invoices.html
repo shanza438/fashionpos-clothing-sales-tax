@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% from "partials/pagination.html" import render_pagination %}
+
+{% block title %}Invoices &amp; Sales History | LibasPOS{% endblock %}
+{% block page_heading %}Invoices &amp; Transaction History{% endblock %}
+
+{% block content %}
+
+<div class="page-intro">
+    <div>
+        <h1>Invoices &amp; Historical Sales</h1>
+        <p>Search all sales invoices across customers, inspect embedded line items, and print tax receipts.</p>
+    </div>
+    <a href="{{ url_for('pos') }}" class="btn btn-primary">Create New Sale (POS)</a>
+</div>
+
+<div class="table-card">
+
+    <div class="table-header">
+        <form method="GET" action="{{ url_for('invoices') }}" class="filter-bar">
+            <input class="form-control"
+                   name="q"
+                   value="{{ search_query }}"
+                   placeholder="Search by invoice # (e.g. INV-00100), customer name, or phone..."
+                   style="flex:1; min-width:220px; max-width:340px;">
+
+            <select name="status" class="form-control" style="width:auto;">
+                <option value="">All Statuses</option>
+                <option value="paid" {% if status_filter == 'paid' %}selected{% endif %}>Paid</option>
+                <option value="pending" {% if status_filter == 'pending' %}selected{% endif %}>Pending</option>
+            </select>
+
+            <select name="sort" class="form-control" style="width:auto;">
+                <option value="date" {% if sort_by == 'date' %}selected{% endif %}>Sort: Date</option>
+                <option value="total" {% if sort_by == 'total' %}selected{% endif %}>Sort: Grand Total</option>
+                <option value="invoice_no" {% if sort_by == 'invoice_no' %}selected{% endif %}>Sort: Invoice #</option>
+            </select>
+
+            <select name="order" class="form-control" style="width:auto;">
+                <option value="desc" {% if sort_dir == 'desc' %}selected{% endif %}>Newest / Highest</option>
+                <option value="asc" {% if sort_dir == 'asc' %}selected{% endif %}>Oldest / Lowest</option>
+            </select>
+
+            <button type="submit" class="btn btn-secondary">Apply</button>
+            {% if search_query or status_filter or sort_by != 'date' %}
+                <a href="{{ url_for('invoices') }}" class="btn btn-secondary">Reset</a>
+            {% endif %}
+        </form>
+    </div>
+
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Invoice #</th>
+                    <th>Date &amp; Time</th>
+                    <th>Customer</th>
+                    <th>Payment</th>
+                    <th>Items</th>
+                    <th>Taxable Base</th>
+                    <th>Sales Tax</th>
+                    <th>Grand Total</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for inv in invoices %}
+                <tr>
+                    <td><strong>{{ inv.invoice_no }}</strong></td>
+                    <td><small style="color:var(--text-secondary)">{{ inv.date }}</small></td>
+                    <td>
+                        <strong>{{ inv.customer_name }}</strong>
+                        {% if inv.customer_phone and inv.customer_phone != '-' %}
+                            <br><small style="color:var(--muted)">{{ inv.customer_phone }}</small>
+                        {% endif %}
+                    </td>
+                    <td><span class="badge badge-secondary">{{ inv.payment_method }}</span></td>
+                    <td><span class="badge badge-primary">{{ inv.items_count }} items</span></td>
+                    <td>{{ format_currency(inv.subtotal) }}</td>
+                    <td><span style="color:var(--orange); font-weight:600;">{{ format_currency(inv.tax) }}</span></td>
+                    <td><strong style="color:var(--primary-dark)">{{ format_currency(inv.total) }}</strong></td>
+                    <td><span class="badge badge-success">{{ inv.status | upper }}</span></td>
+                    <td>
+                        <button type="button" class="btn btn-sm btn-secondary" onclick="loadReceipt('{{ inv.id }}')">
+                            View Receipt
+                        </button>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="10" style="text-align:center; padding:40px; color:var(--muted)">
+                        No invoices found matching the search criteria.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {{ render_pagination(pagination, 'invoices') }}
+
+</div>
+
+{% endblock %}

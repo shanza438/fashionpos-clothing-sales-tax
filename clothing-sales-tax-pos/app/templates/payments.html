@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% from "partials/pagination.html" import render_pagination %}
+
+{% block title %}Payments &amp; Transactions | LibasPOS{% endblock %}
+{% block page_heading %}Payment Records &amp; Tender Audits{% endblock %}
+
+{% block content %}
+
+<div class="page-intro">
+    <div>
+        <h1>Payment Management &amp; Reconciliation</h1>
+        <p>Audit customer payment settlements across Cash, Card, and Digital / Mobile channels.</p>
+    </div>
+</div>
+
+<!-- PAYMENT METHOD SUMMARY STAT CARDS -->
+<div class="stats-grid">
+    <div class="stat-card sc-green">
+        <div class="stat-top">
+            <span class="stat-label">Total Payments</span>
+            <div class="stat-icon icon-green">
+                <svg viewBox="0 0 20 20" fill="currentColor" width="20" height="20"><path d="M4 4a2 2 0 00-2 2v1h16V6a2 2 0 00-2-2H4z"/><path fill-rule="evenodd" d="M18 9H2v5a2 2 0 002 2h12a2 2 0 002-2V9zM4 13a1 1 0 011-1h1a1 1 0 110 2H5a1 1 0 01-1-1zm5-1a1 1 0 100 2h1a1 1 0 100-2H9z" clip-rule="evenodd"/></svg>
+            </div>
+        </div>
+        <div class="stat-value">{{ format_currency(method_summary.all.total if method_summary.all else 0) }}</div>
+        <div class="stat-note">All tender channels combined</div>
+    </div>
+
+    <div class="stat-card sc-gold">
+        <div class="stat-top">
+            <span class="stat-label">Cash Tender</span>
+            <div class="stat-icon icon-gold">
+                <svg viewBox="0 0 20 20" fill="currentColor" width="20" height="20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.736 6.979C9.208 6.193 9.696 6 10 6c.304 0 .792.193 1.264.979a1 1 0 001.715-1.029C12.279 4.784 11.232 4 10 4s-2.279.784-2.979 1.95c-.285.475-.507 1.002-.67 1.55H6a1 1 0 000 2h.013a9.358 9.358 0 000 1H6a1 1 0 100 2h.351c.163.548.385 1.075.67 1.55C7.721 15.216 8.768 16 10 16s2.279-.784 2.979-1.95a1 1 0 10-1.715-1.029c-.472.786-.96.979-1.264.979-.304 0-.792-.193-1.264-.979a4.265 4.265 0 01-.264-.521H10a1 1 0 100-2H8.012a7.36 7.36 0 010-1H10a1 1 0 100-2H8.472c.08-.185.17-.36.264-.521z" clip-rule="evenodd"/></svg>
+            </div>
+        </div>
+        <div class="stat-value">{{ format_currency(method_summary.cash.total if method_summary.cash else 0) }}</div>
+        <div class="stat-note">{{ method_summary.cash.count if method_summary.cash else 0 }} cash transactions</div>
+    </div>
+
+    <div class="stat-card sc-blue">
+        <div class="stat-top">
+            <span class="stat-label">Credit / Debit Card</span>
+            <div class="stat-icon icon-blue">
+                <svg viewBox="0 0 20 20" fill="currentColor" width="20" height="20"><path d="M4 4a2 2 0 00-2 2v1h16V6a2 2 0 00-2-2H4z"/><path fill-rule="evenodd" d="M18 9H2v5a2 2 0 002 2h12a2 2 0 002-2V9zM4 13a1 1 0 011-1h1a1 1 0 110 2H5a1 1 0 01-1-1zm5-1a1 1 0 100 2h1a1 1 0 100-2H9z" clip-rule="evenodd"/></svg>
+            </div>
+        </div>
+        <div class="stat-value">{{ format_currency(method_summary.card.total if method_summary.card else 0) }}</div>
+        <div class="stat-note">{{ method_summary.card.count if method_summary.card else 0 }} card terminal swipes</div>
+    </div>
+
+    <div class="stat-card sc-purple">
+        <div class="stat-top">
+            <span class="stat-label">Digital &amp; Mobile Pay</span>
+            <div class="stat-icon icon-purple">
+                <svg viewBox="0 0 20 20" fill="currentColor" width="20" height="20"><path d="M2 3a1 1 0 011-1h10a1 1 0 011 1v1a1 1 0 01-1 1H3a1 1 0 01-1-1V3z"/><path fill-rule="evenodd" d="M13 7H3a1 1 0 00-1 1v8a2 2 0 002 2h8a2 2 0 002-2V8a1 1 0 00-1-1zm-4 7a1 1 0 100-2 1 1 0 000 2z" clip-rule="evenodd"/></svg>
+            </div>
+        </div>
+        <div class="stat-value">{{ format_currency(method_summary.digital.total if method_summary.digital else 0) }}</div>
+        <div class="stat-note">{{ method_summary.digital.count if method_summary.digital else 0 }} wallet / bank transfers</div>
+    </div>
+</div>
+
+<div class="table-card">
+    <div class="table-header">
+        <form method="GET" action="{{ url_for('payments') }}" class="filter-bar">
+            <input class="form-control"
+                   name="q"
+                   value="{{ search_query }}"
+                   placeholder="Search by invoice # or customer name..."
+                   style="flex:1; min-width:200px; max-width:300px;">
+            {% if selected_method %}
+                <input type="hidden" name="method" value="{{ selected_method }}">
+            {% endif %}
+            <button type="submit" class="btn btn-secondary">Search</button>
+            {% if search_query or selected_method %}
+                <a href="{{ url_for('payments') }}" class="btn btn-secondary">Reset</a>
+            {% endif %}
+        </form>
+
+        <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+            <a href="{{ url_for('payments', q=search_query) }}" class="btn btn-sm {% if not selected_method %}btn-primary{% else %}btn-secondary{% endif %}">All</a>
+            <a href="{{ url_for('payments', method='cash', q=search_query) }}" class="btn btn-sm {% if selected_method == 'cash' %}btn-primary{% else %}btn-secondary{% endif %}">Cash</a>
+            <a href="{{ url_for('payments', method='card', q=search_query) }}" class="btn btn-sm {% if selected_method == 'card' %}btn-primary{% else %}btn-secondary{% endif %}">Card</a>
+            <a href="{{ url_for('payments', method='mobile_pay', q=search_query) }}" class="btn btn-sm {% if selected_method == 'mobile_pay' %}btn-primary{% else %}btn-secondary{% endif %}">Mobile / Digital</a>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Payment ID</th>
+                    <th>Invoice #</th>
+                    <th>Customer</th>
+                    <th>Tender Method</th>
+                    <th>Amount Paid</th>
+                    <th>Status</th>
+                    <th>Timestamp</th>
+                    <th>Receipt</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in payments %}
+                <tr>
+                    <td><code class="code-chip">{{ p.id[-8:] }}</code></td>
+                    <td><strong>{{ p.invoice_no }}</strong></td>
+                    <td>{{ p.customer_name }}</td>
+                    <td>
+                        {% if p.raw_method == 'cash' %}
+                            <span class="badge badge-gold">Cash</span>
+                        {% elif p.raw_method == 'card' %}
+                            <span class="badge badge-blue">Card</span>
+                        {% else %}
+                            <span class="badge badge-purple">{{ p.method }}</span>
+                        {% endif %}
+                    </td>
+                    <td><strong style="color:var(--primary-dark);">{{ format_currency(p.amount) }}</strong></td>
+                    <td><span class="badge badge-success">{{ p.status|upper }}</span></td>
+                    <td><small style="color:var(--text-secondary)">{{ p.date }}</small></td>
+                    <td>
+                        {% if p.invoice_id %}
+                        <button type="button" class="btn btn-sm btn-secondary" onclick="loadReceipt('{{ p.invoice_id }}')">
+                            Receipt
+                        </button>
+                        {% else %}
+                        <span style="color:var(--muted)">-</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="8" style="text-align:center; padding:40px; color:var(--muted)">
+                        No payment records found for this filter.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {{ render_pagination(pagination, 'payments') }}
+</div>
+
+{% endblock %}

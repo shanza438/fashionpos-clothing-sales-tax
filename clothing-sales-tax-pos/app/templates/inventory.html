@@ -1,0 +1,223 @@
+{% extends "base.html" %}
+{% from "partials/pagination.html" import render_pagination %}
+
+{% block title %}Inventory &amp; Stock | LibasPOS{% endblock %}
+{% block page_heading %}Inventory &amp; Stock Movements{% endblock %}
+
+{% block content %}
+
+<div class="page-intro">
+    <div>
+        <h1>Warehouse Inventory &amp; Stock Audits</h1>
+        <p>Track live stock quantities, holding vs. retail valuations, and atomic stock movement logs.</p>
+    </div>
+    <button type="button" class="btn btn-primary" onclick="openAdjustModal()">
+        Adjust Stock / Restock
+    </button>
+</div>
+
+<!-- INVENTORY AUDIT TABLE -->
+<div class="table-card">
+
+    <div class="table-header">
+        <form method="GET" action="{{ url_for('inventory') }}" class="filter-bar">
+            <input class="form-control"
+                   name="q"
+                   value="{{ search_query }}"
+                   placeholder="Search by product name, SKU, or category..."
+                   style="flex:1; min-width:200px; max-width:300px;">
+
+            <select name="filter" class="form-control" style="width:auto;">
+                <option value="">All Stock Items</option>
+                <option value="low" {% if filter_mode == 'low' %}selected{% endif %}>Low Stock Only</option>
+                <option value="out" {% if filter_mode == 'out' %}selected{% endif %}>Out of Stock</option>
+            </select>
+
+            <select name="sort" class="form-control" style="width:auto;">
+                <option value="quantity" {% if sort_by == 'quantity' %}selected{% endif %}>Sort: Stock Qty</option>
+                <option value="name" {% if sort_by == 'name' %}selected{% endif %}>Sort: Product Name</option>
+                <option value="sku" {% if sort_by == 'sku' %}selected{% endif %}>Sort: SKU</option>
+            </select>
+
+            <select name="order" class="form-control" style="width:auto;">
+                <option value="asc" {% if sort_dir == 'asc' %}selected{% endif %}>Lowest First</option>
+                <option value="desc" {% if sort_dir == 'desc' %}selected{% endif %}>Highest First</option>
+            </select>
+
+            <button type="submit" class="btn btn-secondary">Apply</button>
+            {% if search_query or filter_mode or sort_by != 'quantity' %}
+                <a href="{{ url_for('inventory') }}" class="btn btn-secondary">Reset</a>
+            {% endif %}
+        </form>
+    </div>
+
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Product Name</th>
+                    <th>SKU</th>
+                    <th>Category</th>
+                    <th>Available Units</th>
+                    <th>Reorder Level</th>
+                    <th>Cost Price</th>
+                    <th>Holding Cost</th>
+                    <th>Retail Value</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in inventory %}
+                <tr>
+                    <td><strong>{{ item.name }}</strong></td>
+                    <td><code class="code-chip">{{ item.sku }}</code></td>
+                    <td>{{ item.category }}</td>
+                    <td>
+                        <strong style="{% if item.quantity <= item.reorder_level %}color:var(--danger){% endif %}">
+                            {{ item.quantity }}
+                        </strong>
+                    </td>
+                    <td style="color:var(--muted)">{{ item.reorder_level }}</td>
+                    <td>{{ format_currency(item.cost_price) }}</td>
+                    <td>{{ format_currency(item.holding_cost) }}</td>
+                    <td><strong>{{ format_currency(item.retail_value) }}</strong></td>
+                    <td><span class="badge {{ item.badge }}">{{ item.status }}</span></td>
+                    <td>
+                        <button type="button"
+                                class="btn btn-sm btn-secondary"
+                                data-product-id="{{ item.product_id }}"
+                                onclick="quickAdjustFromEl(this)">
+                            + Restock
+                        </button>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="10" style="text-align:center; padding:40px; color:var(--muted)">
+                        No inventory records match the selected filters.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {{ render_pagination(pagination, 'inventory') }}
+</div>
+
+<!-- RECENT STOCK MOVEMENTS LOG -->
+<div class="table-card" style="margin-top:22px;">
+    <div class="table-header">
+        <div>
+            <h3 class="card-title">Recent Stock Movement Audit Trail</h3>
+            <small class="card-subtitle">Collection: <code>stock_movements</code> &bull; Latest 20 inventory changes</small>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Product Name</th>
+                    <th>SKU</th>
+                    <th>Stock Change</th>
+                    <th>Reason</th>
+                    <th>Timestamp</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for m in movements %}
+                <tr>
+                    <td><strong>{{ m.name }}</strong></td>
+                    <td><code class="code-chip">{{ m.sku }}</code></td>
+                    <td>
+                        {% if m.change < 0 %}
+                            <span class="badge badge-danger">{{ m.change }} units</span>
+                        {% else %}
+                            <span class="badge badge-success">+{{ m.change }} units</span>
+                        {% endif %}
+                    </td>
+                    <td><span class="badge badge-secondary">{{ m.reason }}</span></td>
+                    <td><small style="color:var(--text-secondary)">{{ m.date }}</small></td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="5" style="text-align:center; padding:30px; color:var(--muted)">
+                        No stock movements recorded yet.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- ADJUST INVENTORY MODAL -->
+<div id="adjustModal" class="modal-backdrop" style="display:none;">
+    <div class="modal-box">
+        <div class="modal-header">
+            <h3>Manual Stock Adjustment</h3>
+            <button type="button" class="modal-close" onclick="closeAdjustModal()">×</button>
+        </div>
+
+        <form action="{{ url_for('adjust_inventory') }}" method="POST">
+            <div class="form-group">
+                <label>Select Product *</label>
+                <select name="product_id" id="adjustProductSelect" class="form-control" required>
+                    <option value="">-- Choose Product --</option>
+                    {% for item in inventory %}
+                        <option value="{{ item.product_id }}">{{ item.name }} ({{ item.sku }}) — Current: {{ item.quantity }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label>Action *</label>
+                    <select name="action" class="form-control" required>
+                        <option value="add">Add Stock (Restock)</option>
+                        <option value="reduce">Deduct Stock (Damage / Audit)</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Quantity *</label>
+                    <input type="number" min="1" name="quantity" class="form-control" value="10" required>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Reason / Audit Note *</label>
+                <select name="reason" class="form-control" required>
+                    <option value="supplier_restock">Supplier Restock Shipment</option>
+                    <option value="customer_return">Customer Return / Exchange</option>
+                    <option value="damage_or_defect">Damaged / Defective Stock</option>
+                    <option value="inventory_audit">Periodic Audit Adjustment</option>
+                </select>
+            </div>
+
+            <div class="modal-actions">
+                <button type="button" class="btn btn-secondary" onclick="closeAdjustModal()">Cancel</button>
+                <button type="submit" class="btn btn-primary">Save Adjustment</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+function openAdjustModal() {
+    document.getElementById("adjustModal").style.display = "flex";
+}
+function closeAdjustModal() {
+    document.getElementById("adjustModal").style.display = "none";
+}
+function quickAdjustFromEl(btn) {
+    document.getElementById("adjustProductSelect").value = btn.dataset.productId;
+    openAdjustModal();
+}
+</script>
+{% endblock %}

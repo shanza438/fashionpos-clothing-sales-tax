@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+
+{% block title %}Categories | LibasPOS{% endblock %}
+{% block page_heading %}Clothing Category Management{% endblock %}
+
+{% block content %}
+
+<div class="page-intro">
+    <div>
+        <h1>Product Categories</h1>
+        <p>Organize the retail apparel catalog into structured departments referenced by products via ObjectId.</p>
+    </div>
+    <button type="button" class="btn btn-primary" onclick="openAddCategoryModal()">
+        + Add New Category
+    </button>
+</div>
+
+<div class="table-card">
+
+    <div class="table-header">
+        <form method="GET" action="{{ url_for('categories') }}" class="filter-bar">
+            <input class="form-control"
+                   name="q"
+                   value="{{ search_query }}"
+                   placeholder="Search categories..."
+                   style="flex:1; max-width:320px;">
+            <button type="submit" class="btn btn-secondary">Filter</button>
+            {% if search_query %}
+                <a href="{{ url_for('categories') }}" class="btn btn-secondary">Reset</a>
+            {% endif %}
+        </form>
+        <small class="card-subtitle">Collection: <code>categories</code> &bull; {{ categories|length }} departments</small>
+    </div>
+
+    <div class="table-responsive">
+        <table class="data-table" id="categoryTable">
+            <thead>
+                <tr>
+                    <th>Category Name</th>
+                    <th>Description</th>
+                    <th>Assigned Products</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for cat in categories %}
+                <tr>
+                    <td><strong>{{ cat.name }}</strong></td>
+                    <td style="color:var(--text-secondary)">{{ cat.description or "Retail apparel category" }}</td>
+                    <td>
+                        <a href="{{ url_for('products') }}?category={{ cat.id }}" class="badge badge-primary">
+                            {{ cat.product_count }} products &rarr;
+                        </a>
+                    </td>
+                    <td>
+                        <div style="display:flex; gap:6px;">
+                            <button type="button"
+                                    class="btn btn-sm btn-secondary"
+                                    data-id="{{ cat.id }}"
+                                    data-name="{{ cat.name }}"
+                                    data-desc="{{ cat.description }}"
+                                    onclick="openEditCategoryModalFromEl(this)">
+                                Edit
+                            </button>
+                            {% if cat.product_count == 0 %}
+                            <form action="{{ url_for('delete_category', category_id=cat.id) }}"
+                                  method="POST"
+                                  onsubmit="return confirmFormSubmit(event, 'Delete Category', 'Are you sure you want to delete this empty category?');"
+                                  style="display:inline;">
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                            </form>
+                            {% else %}
+                            <button type="button" class="btn btn-sm btn-secondary" disabled title="In use by {{ cat.product_count }} products">
+                                In Use
+                            </button>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="4" style="text-align:center; padding:40px; color:var(--muted)">
+                        No categories found. Click "Add New Category" to create one.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+</div>
+
+<!-- ADD CATEGORY MODAL -->
+<div id="addCategoryModal" class="modal-backdrop" style="display:none;">
+    <div class="modal-box">
+        <div class="modal-header">
+            <h3>Add New Category</h3>
+            <button type="button" class="modal-close" onclick="closeAddCategoryModal()">×</button>
+        </div>
+
+        <form action="{{ url_for('add_category') }}" method="POST">
+            <div class="form-group">
+                <label>Category Name *</label>
+                <input type="text" name="name" class="form-control" placeholder="e.g. Kurta & Shalwar, Formal Suits" required>
+            </div>
+
+            <div class="form-group">
+                <label>Description</label>
+                <textarea name="description" class="form-control" rows="3" placeholder="Departmental details..."></textarea>
+            </div>
+
+            <div class="modal-actions">
+                <button type="button" class="btn btn-secondary" onclick="closeAddCategoryModal()">Cancel</button>
+                <button type="submit" class="btn btn-primary">Create Category</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- EDIT CATEGORY MODAL -->
+<div id="editCategoryModal" class="modal-backdrop" style="display:none;">
+    <div class="modal-box">
+        <div class="modal-header">
+            <h3>Edit Category</h3>
+            <button type="button" class="modal-close" onclick="closeEditCategoryModal()">×</button>
+        </div>
+
+        <form id="editCategoryForm" method="POST">
+            <div class="form-group">
+                <label>Category Name *</label>
+                <input type="text" name="name" id="editCatName" class="form-control" required>
+            </div>
+
+            <div class="form-group">
+                <label>Description</label>
+                <textarea name="description" id="editCatDesc" class="form-control" rows="3"></textarea>
+            </div>
+
+            <div class="modal-actions">
+                <button type="button" class="btn btn-secondary" onclick="closeEditCategoryModal()">Cancel</button>
+                <button type="submit" class="btn btn-primary">Update Category</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+function openAddCategoryModal() {
+    document.getElementById("addCategoryModal").style.display = "flex";
+}
+function closeAddCategoryModal() {
+    document.getElementById("addCategoryModal").style.display = "none";
+}
+function openEditCategoryModalFromEl(btn) {
+    const d = btn.dataset;
+    document.getElementById("editCategoryForm").action = "/categories/edit/" + d.id;
+    document.getElementById("editCatName").value = d.name;
+    document.getElementById("editCatDesc").value = d.desc;
+    document.getElementById("editCategoryModal").style.display = "flex";
+}
+function closeEditCategoryModal() {
+    document.getElementById("editCategoryModal").style.display = "none";
+}
+</script>
+{% endblock %}

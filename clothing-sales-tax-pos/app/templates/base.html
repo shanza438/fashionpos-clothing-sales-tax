@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}LibasPOS — Clothing Retail &amp; Sales Tax POS{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+<div class="app-layout">
+
+    <!-- MOBILE BACKDROP -->
+    <div id="sidebarBackdrop" class="sidebar-backdrop" onclick="toggleMobileSidebar(false)"></div>
+
+    <!-- ══════════════ SIDEBAR ══════════════ -->
+    <aside class="sidebar" id="appSidebar" aria-label="Primary Navigation">
+
+        <div class="sidebar-brand">
+            <div class="sidebar-brand-left">
+                <div class="brand-logo">
+                    <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <defs>
+                            <linearGradient id="hangerGrad" x1="0" y1="0" x2="1" y2="1">
+                                <stop offset="0%" stop-color="#6ee7b7"/>
+                                <stop offset="100%" stop-color="#10b981"/>
+                            </linearGradient>
+                        </defs>
+                        <path d="M24 6 C24 6 28 6 28 10 C28 14 24 14 24 14" stroke="url(#hangerGrad)" stroke-width="2.5" stroke-linecap="round"/>
+                        <path d="M24 14 L8 32 Q6 34 8 36 L40 36 Q42 34 40 32 L24 14Z" stroke="url(#hangerGrad)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </div>
+                <div class="brand-text">
+                    <div class="brand-name">Libas<span>POS</span></div>
+                    <div class="brand-tagline">Retail &amp; Tax Suite</div>
+                </div>
+            </div>
+            <button type="button" class="sidebar-close-btn" aria-label="Close navigation" onclick="toggleMobileSidebar(false)">×</button>
+        </div>
+
+        <div class="nav-section-label">Operations</div>
+        <nav class="sidebar-nav">
+            <a href="{{ url_for('dashboard') }}" class="nav-link {% if request.endpoint == 'dashboard' %}active{% endif %}">
+                <span class="nav-icon"><svg viewBox="0 0 20 20" fill="currentColor"><path d="M10.707 2.293a1 1 0 00-1.414 0l-7 7a1 1 0 001.414 1.414L4 10.414V17a1 1 0 001 1h2a1 1 0 001-1v-2a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 001 1h2a1 1 0 001-1v-6.586l.293.293a1 1 0 001.414-1.414l-7-7z"/></svg></span>
+                <span class="nav-text">Dashboard</span>
+            </a>
+
+            <a href="{{ url_for('pos') }}" class="nav-link {% if request.endpoint == 'pos' %}active{% endif %}">
+                <span class="nav-icon"><svg viewBox="0 0 20 20" fill="currentColor"><path d="M3 1a1 1 0 000 2h1.22l.305 1.222a.997.997 0 00.01.042l1.358 5.43-.893.892C3.74 11.846 4.632 14 6.414 14H15a1 1 0 000-2H6.414l1-1H14a1 1 0 00.894-.553l3-6A1 1 0 0017 3H6.28l-.31-1.243A1 1 0 005 1H3z"/></svg></span>
+                <span class="nav-text">Point of Sale</span>
+            </a>
+
+            <a href="{{ url_for('invoices') }}" class="nav-link {% if request.endpoint == 'invoices' %}active{% endif %}">
+                <span class="nav-icon"><svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4zm2 6a1 1 0 011-1h6a1 1 0 110 2H7a1 1 0 01-1-1zm1 3a1 1 0 100 2h6a1 1 0 100-2H7z" clip-rule="evenodd"/></svg></span>
+                <span class="nav-text">Invoices &amp; Sales</span>
+            </a>
+
+            <a href="{{ url_for('payments') }}" class="nav-link {% if request.endpoint == 'payments' %}active{% endif %}">
+                <span class="nav-icon"><svg viewBox="0 0 20 20" fill="currentColor"><path d="M4 4a2 2 0 00-2 2v1h16V6a2 2 0 00-2-2H4z"/><path fill-rule="evenodd" d="M18 9H2v5a2 2 0 002 2h12a2 2 0 002-2V9zM4 13a1 1 0 011-1h1a1 1 0 110 2H5a1 1 0 01-1-1zm5-1a1 1 0 100 2h1a1 1 0 100-2H9z" clip-rule="evenodd"/></svg></span>
+                <span class="nav-text">Payments</span>
+            </a>
+        </nav>
+
+        <div class="nav-section-label">Catalog &amp; CRM</div>
+        <nav class="sidebar-nav">
+            <a href="{{ url_for('products') }}" class="nav-link {% if request.endpoint == 'products' %}active{% endif %}">
+                <span class="nav-icon"><svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M17.707 9.293a1 1 0 010 1.414l-7 7a1 1 0 01-1.414 0l-7-7A.997.997 0 012 10V5a3 3 0 013-3h5c.256 0 .512.098.707.293l7 7zM5 6a1 1 0 100-2 1 1 0 000 2z" clip-rule="evenodd"/></svg></span>
+                <span class="nav-text">Products</span>
+            </a>
+
+            <a href="{{ url_for('categories') }}" class="nav-link {% if request.endpoint == 'categories' %}active{% endif %}">
+                <span class="nav-icon"><svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M2 5a2 2 0 012-2h12a2 2 0 012 2v2a2 2 0 01-2 2H4a2 2 0 01-2-2V5zm14 1a1 1 0 11-2 0 1 1 0 012 0zM2 13a2 2 0 012-2h12a2 2 0 012 2v2a2 2 0 01-2 2H4a2 2 0 01-2-2v-2zm14 1a1 1 0 11-2 0 1 1 0 012 0z" clip-rule="evenodd"/></svg></span>
+                <span class="nav-text">Categories</span>
+            </a>
+
+            <a href="{{ url_for('inventory') }}" class="nav-link {% if request.endpoint == 'inventory' %}active{% endif %}">
+                <span class="nav-icon"><svg viewBox="0 0 20 20" fill="currentColor"><path d="M4 3a2 2 0 100 4h12a2 2 0 100-4H4z"/><path fill-rule="evenodd" d="M3 8h14v7a2 2 0 01-2 2H5a2 2 0 01-2-2V8zm5 3a1 1 0 011-1h2a1 1 0 110 2H9a1 1 0 01-1-1z" clip-rule="evenodd"/></svg></span>
+                <span class="nav-text">Inventory &amp; Stock</span>
+            </a>
+
+            <a href="{{ url_for('customers') }}" class="nav-link {% if request.endpoint == 'customers' %}active{% endif %}">
+                <span class="nav-icon"><svg viewBox="0 0 20 20" fill="currentColor"><path d="M13 6a3 3 0 11-6 0 3 3 0 016 0zM18 8a2 2 0 11-4 0 2 2 0 014 0zM14 15a4 4 0 00-8 0v3h8v-3z"/></svg></span>
+                <span class="nav-text">Customers (CRM)</span>
+            </a>
+        </nav>
+
+        <div class="nav-section-label">Tax &amp; MongoDB</div>
+        <nav class="sidebar-nav">
+            <a href="{{ url_for('tax_rates') }}" class="nav-link {% if request.endpoint == 'tax_rates' %}active{% endif %}">
+                <span class="nav-icon"><svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-11a1 1 0 10-2 0v2H7a1 1 0 100 2h2v2a1 1 0 102 0v-2h2a1 1 0 100-2h-2V7z" clip-rule="evenodd"/></svg></span>
+                <span class="nav-text">Tax Rates &amp; Slabs</span>
+            </a>
+
+            <a href="{{ url_for('reports') }}" class="nav-link {% if request.endpoint == 'reports' %}active{% endif %}">
+                <span class="nav-icon"><svg viewBox="0 0 20 20" fill="currentColor"><path d="M2 11a1 1 0 011-1h2a1 1 0 011 1v5a1 1 0 01-1 1H3a1 1 0 01-1-1v-5zM8 7a1 1 0 011-1h2a1 1 0 011 1v9a1 1 0 01-1 1H9a1 1 0 01-1-1V7zm6-4a1 1 0 011-1h2a1 1 0 011 1v13a1 1 0 01-1 1h-2a1 1 0 01-1-1V3z"/></svg></span>
+                <span class="nav-text">Reports &amp; Analytics</span>
+            </a>
+
+            <a href="{{ url_for('mongodb_lab') }}" class="nav-link {% if request.endpoint == 'mongodb_lab' %}active{% endif %}">
+                <span class="nav-icon"><svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M12.316 3.051a1 1 0 01.633 1.265l-4 12a1 1 0 11-1.898-.632l4-12a1 1 0 011.265-.633zM5.707 6.293a1 1 0 010 1.414L3.414 10l2.293 2.293a1 1 0 11-1.414 1.414l-3-3a1 1 0 010-1.414l3-3a1 1 0 011.414 0zm8.586 0a1 1 0 011.414 0l3 3a1 1 0 010 1.414l-3 3a1 1 0 11-1.414-1.414L16.586 10l-2.293-2.293a1 1 0 010-1.414z" clip-rule="evenodd"/></svg></span>
+                <span class="nav-text">MongoDB &amp; Explain Lab</span>
+            </a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <div class="store-info-card">
+                <div class="store-icon-box">
+                    <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 2a4 4 0 00-4 4v1H5a1 1 0 00-.994.89l-1 9A1 1 0 004 18h12a1 1 0 00.994-1.11l-1-9A1 1 0 0015 7h-1V6a4 4 0 00-4-4zm2 5V6a2 2 0 10-4 0v1h4zm-6 3a1 1 0 112 0 1 1 0 01-2 0zm7-1a1 1 0 100 2 1 1 0 000-2z" clip-rule="evenodd"/></svg>
+                </div>
+                <div class="store-info-text">
+                    <strong>Al-Noor Boutique</strong>
+                    <small>{{ db_status.mode }} &bull; 9 Collections</small>
+                </div>
+            </div>
+        </div>
+
+    </aside>
+
+    <!-- ══════════════ MAIN CONTENT ══════════════ -->
+    <main class="main-content">
+
+        <header class="topbar">
+            <div class="topbar-left">
+                <button type="button" class="mobile-menu-btn" aria-label="Open navigation" onclick="toggleMobileSidebar(true)">
+                    <svg viewBox="0 0 20 20" fill="currentColor" width="20" height="20"><path fill-rule="evenodd" d="M3 5a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zM3 10a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zM3 15a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1z" clip-rule="evenodd"/></svg>
+                </button>
+                <div style="min-width:0;">
+                    <div class="topbar-breadcrumb">Clothing Sales &amp; Tax POS</div>
+                    <h2 class="topbar-title">{% block page_heading %}Dashboard{% endblock %}</h2>
+                </div>
+            </div>
+
+            <div class="topbar-right">
+                {% if current_user %}
+                <div class="topbar-user-pill">
+                    <span class="user-avatar-circle">{{ current_user.name[0]|upper }}</span>
+                    <div class="user-meta-info">
+                        <strong>{{ current_user.name }}</strong>
+                        <small>{{ current_user.role|capitalize }}</small>
+                    </div>
+                    <a href="{{ url_for('logout') }}" class="btn btn-sm btn-outline-danger" style="padding:3px 9px; font-size:11px;">Sign Out</a>
+                </div>
+                {% else %}
+                <a href="{{ url_for('login') }}" class="btn btn-sm btn-outline">Staff Sign In</a>
+                {% endif %}
+
+                <div class="db-status {% if not db_status.connected %}offline{% endif %}" title="Database: {{ db_status.database }}">
+                    <span class="db-dot"></span>
+                    <span>{{ db_status.mode if db_status.connected else 'MongoDB Offline' }}</span>
+                </div>
+
+                <div class="topbar-datetime" id="topbarClock">
+                    <svg viewBox="0 0 20 20" fill="currentColor" width="14" height="14"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z" clip-rule="evenodd"/></svg>
+                    <span id="clockText">--:--</span>
+                </div>
+            </div>
+        </header>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="flash-messages-container">
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }}">
+                            <span>{{ message }}</span>
+                            <button type="button" class="alert-close" onclick="this.parentElement.remove()">×</button>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        <div class="page-wrapper">
+            {% block content %}{% endblock %}
+        </div>
+
+        <footer class="footer">
+            <div><strong>LibasPOS</strong> &mdash; Clothing Retail &amp; Sales Tax Management System</div>
+            <div>MongoDB 9 Collections &bull; ACID Transactions &bull; FBR GST Compliance</div>
+        </footer>
+
+    </main>
+</div>
+
+<!-- ══════════════ TOAST NOTIFICATIONS ══════════════ -->
+<div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+<!-- ══════════════ CONFIRMATION MODAL ══════════════ -->
+<div id="confirmModal" class="modal-backdrop" style="display:none;">
+    <div class="modal-box" style="max-width:420px;">
+        <div class="modal-header">
+            <h3 id="confirmModalTitle">Confirm Action</h3>
+            <button type="button" class="modal-close" onclick="resolveConfirmModal(false)">×</button>
+        </div>
+        <p id="confirmModalMessage" style="color:var(--text-secondary); font-size:14px; line-height:1.5;">
+            Are you sure you want to proceed?
+        </p>
+        <div class="modal-actions">
+            <button type="button" class="btn btn-secondary" onclick="resolveConfirmModal(false)">Cancel</button>
+            <button type="button" class="btn btn-danger" id="confirmModalOkBtn" onclick="resolveConfirmModal(true)">Confirm</button>
+        </div>
+    </div>
+</div>
+
+<!-- ══════════════ UNIVERSAL RECEIPT MODAL ══════════════ -->
+<div id="receiptModal" class="modal-backdrop" style="display:none;">
+    <div class="modal-box receipt-box">
+        <div class="receipt-header">
+            <h2>Al-Noor Boutique</h2>
+            <p>Shop No. 14, Anarkali Bazar, Lahore, Pakistan</p>
+            <p><strong>NTN:</strong> 7482910-4 &nbsp;|&nbsp; <strong>FBR STRN:</strong> 2024-LHR-0091</p>
+            <div class="receipt-divider"></div>
+        </div>
+
+        <div class="receipt-meta">
+            <div><strong>Invoice:</strong> <span id="recInvoiceNo">-</span></div>
+            <div><strong>Date:</strong> <span id="recDate">-</span></div>
+            <div><strong>Customer:</strong> <span id="recCustomer">-</span></div>
+            <div><strong>Payment:</strong> <span id="recPayment">-</span></div>
+        </div>
+
+        <div class="receipt-divider"></div>
+
+        <table class="receipt-table">
+            <thead>
+                <tr>
+                    <th style="text-align:left">Item</th>
+                    <th style="text-align:center">Qty</th>
+                    <th style="text-align:right">Price</th>
+                    <th style="text-align:right">Tax</th>
+                    <th style="text-align:right">Total</th>
+                </tr>
+            </thead>
+            <tbody id="recItemsBody"></tbody>
+        </table>
+
+        <div class="receipt-divider"></div>
+
+        <div class="receipt-totals">
+            <div class="rec-row"><span>Taxable Subtotal:</span> <strong id="recSubtotal">Rs. 0.00</strong></div>
+            <div class="rec-row" id="recDiscountRow" style="display:none; color:var(--primary-dark);"><span>Discount Applied:</span> <strong id="recDiscount">-Rs. 0.00</strong></div>
+            <div class="rec-row"><span>GST / Sales Tax:</span> <strong id="recTax">Rs. 0.00</strong></div>
+            <div class="rec-row rec-grand"><span>Grand Total (Incl. Tax):</span> <strong id="recGrandTotal">Rs. 0.00</strong></div>
+        </div>
+
+        <div class="receipt-footer">
+            <p id="recTxBadge">Verified Atomic Transaction — Recorded in MongoDB</p>
+            <p>Thank you for shopping with Al-Noor Boutique!</p>
+        </div>
+
+        <div class="modal-actions" style="margin-top:16px; display:flex; gap:10px;">
+            <button type="button" class="btn btn-secondary" onclick="closeReceiptModal()" style="flex:1">Close</button>
+            <button type="button" class="btn btn-primary" onclick="window.print()" style="flex:1">Print Receipt</button>
+        </div>
+    </div>
+</div>
+
+<!-- ══════════════ PRODUCT DETAILS MODAL ══════════════ -->
+<div id="productDetailModal" class="modal-backdrop" style="display:none;">
+    <div class="modal-box" style="max-width:600px;">
+        <div class="modal-header">
+            <div>
+                <h3 id="prodModalTitle">Product Details</h3>
+                <small id="prodModalSku" style="color:var(--muted)">SKU: -</small>
+            </div>
+            <button type="button" class="modal-close" onclick="closeProductDetailModal()">×</button>
+        </div>
+
+        <div class="detail-grid">
+            <div class="detail-box"><span class="detail-label">Category</span><strong id="prodModalCategory">-</strong></div>
+            <div class="detail-box"><span class="detail-label">Sales Tax Rate</span><strong id="prodModalTaxRate" style="color:var(--primary);">-</strong></div>
+            <div class="detail-box"><span class="detail-label">Selling Price</span><strong id="prodModalPrice" style="color:var(--primary); font-size:16px;">-</strong></div>
+            <div class="detail-box"><span class="detail-label">Cost Price</span><strong id="prodModalCostPrice">-</strong></div>
+            <div class="detail-box"><span class="detail-label">Current Stock</span><strong id="prodModalStock">-</strong></div>
+            <div class="detail-box"><span class="detail-label">Reorder Level</span><strong id="prodModalReorder">-</strong></div>
+            <div class="detail-box"><span class="detail-label">Units Sold</span><strong id="prodModalSoldQty" style="color:var(--success);">-</strong></div>
+            <div class="detail-box"><span class="detail-label">Total Revenue</span><strong id="prodModalSoldRev" style="color:var(--success);">-</strong></div>
+        </div>
+
+        <div class="detail-box">
+            <span class="detail-label">Description</span>
+            <p id="prodModalDescription" style="margin:4px 0 0; color:var(--text-secondary); font-size:13px; line-height:1.5;">-</p>
+        </div>
+
+        <div class="modal-actions">
+            <button type="button" class="btn btn-secondary" onclick="closeProductDetailModal()">Close</button>
+        </div>
+    </div>
+</div>
+
+<!-- ══════════════ CUSTOMER PURCHASE HISTORY MODAL ══════════════ -->
+<div id="customerHistoryModal" class="modal-backdrop" style="display:none;">
+    <div class="modal-box" style="max-width:720px;">
+        <div class="modal-header">
+            <div>
+                <h3 id="custHistName">Customer Purchase History</h3>
+                <small id="custHistContact" style="color:var(--muted)">Invoices &amp; Lifetime Transactions</small>
+            </div>
+            <button type="button" class="modal-close" onclick="closeCustomerHistoryModal()">×</button>
+        </div>
+
+        <div id="custHistBody" class="table-responsive" style="max-height:420px; overflow-y:auto;">
+            <p style="text-align:center; padding:24px; color:var(--muted)">Loading purchase records...</p>
+        </div>
+
+        <div class="modal-actions">
+            <button type="button" class="btn btn-secondary" onclick="closeCustomerHistoryModal()">Close</button>
+        </div>
+    </div>
+</div>
+
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+<script>
+(function() {
+    function updateClock() {
+        const now = new Date();
+        const opts = { hour: '2-digit', minute: '2-digit', hour12: true };
+        const el = document.getElementById('clockText');
+        if (el) {
+            el.textContent = now.toLocaleDateString('en-PK', { day: '2-digit', month: 'short', year: 'numeric' }) +
+                ' ' + now.toLocaleTimeString('en-PK', opts);
+        }
+    }
+    updateClock();
+    setInterval(updateClock, 30000);
+})();
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

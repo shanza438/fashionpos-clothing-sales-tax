@@ -1,0 +1,301 @@
+{% extends "base.html" %}
+{% from "partials/pagination.html" import render_pagination %}
+
+{% block title %}Products &amp; Stock | LibasPOS{% endblock %}
+{% block page_heading %}Product Catalog &amp; Inventory{% endblock %}
+
+{% block content %}
+
+<div class="page-intro">
+    <div>
+        <h1>Clothing Catalog &amp; Stock Management</h1>
+        <p>Manage SKUs, pricing, FBR GST rates, and inventory levels with full-text search and pagination.</p>
+    </div>
+    <button type="button" class="btn btn-primary" onclick="openAddProductModal()">
+        + Add New Product
+    </button>
+</div>
+
+<div class="table-card">
+
+    <div class="table-header">
+        <form method="GET" action="{{ url_for('products') }}" class="filter-bar">
+            <input class="form-control"
+                   name="q"
+                   value="{{ search_query }}"
+                   placeholder="Search by product name or SKU..."
+                   style="flex:1; min-width:200px; max-width:300px;">
+
+            <select name="category" class="form-control" style="width:auto; min-width:170px;">
+                <option value="">All Categories</option>
+                {% for cat in categories %}
+                    <option value="{{ cat._id }}" {% if selected_category == (cat._id|string) %}selected{% endif %}>
+                        {{ cat.name }}
+                    </option>
+                {% endfor %}
+            </select>
+
+            <select name="stock_status" class="form-control" style="width:auto; min-width:140px;">
+                <option value="">All Stock States</option>
+                <option value="in" {% if stock_filter == 'in' %}selected{% endif %}>In Stock</option>
+                <option value="low" {% if stock_filter == 'low' %}selected{% endif %}>Low Stock</option>
+                <option value="out" {% if stock_filter == 'out' %}selected{% endif %}>Out of Stock</option>
+            </select>
+
+            <select name="sort" class="form-control" style="width:auto;">
+                <option value="name" {% if sort_by == 'name' %}selected{% endif %}>Sort: Name</option>
+                <option value="price" {% if sort_by == 'price' %}selected{% endif %}>Sort: Price</option>
+                <option value="stock" {% if sort_by == 'stock' %}selected{% endif %}>Sort: Stock</option>
+                <option value="tax_rate" {% if sort_by == 'tax_rate' %}selected{% endif %}>Sort: Tax Rate</option>
+                <option value="sku" {% if sort_by == 'sku' %}selected{% endif %}>Sort: SKU</option>
+            </select>
+
+            <select name="order" class="form-control" style="width:auto;">
+                <option value="asc" {% if sort_dir == 'asc' %}selected{% endif %}>Ascending</option>
+                <option value="desc" {% if sort_dir == 'desc' %}selected{% endif %}>Descending</option>
+            </select>
+
+            <button type="submit" class="btn btn-secondary">Apply</button>
+            {% if search_query or selected_category or stock_filter or sort_by != 'name' %}
+                <a href="{{ url_for('products') }}" class="btn btn-secondary">Reset</a>
+            {% endif %}
+        </form>
+    </div>
+
+    {% if using_text_search %}
+    <div style="margin-bottom:14px;">
+        <span class="badge badge-primary">Using MongoDB $text Inverted Index Search</span>
+    </div>
+    {% endif %}
+
+    <div class="table-responsive">
+        <table class="data-table" id="productTable">
+            <thead>
+                <tr>
+                    <th>Product Name</th>
+                    <th>SKU</th>
+                    <th>Category</th>
+                    <th>Selling Price</th>
+                    <th>Cost Price</th>
+                    <th>Tax Rate</th>
+                    <th>Stock</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for prod in products %}
+                <tr>
+                    <td><strong>{{ prod.name }}</strong></td>
+                    <td><code class="code-chip">{{ prod.sku }}</code></td>
+                    <td>{{ prod.category_name }}</td>
+                    <td><strong style="color:var(--primary-dark)">{{ format_currency(prod.price) }}</strong></td>
+                    <td style="color:var(--text-secondary)">{{ format_currency(prod.cost_price) }}</td>
+                    <td><span class="badge badge-gold">{{ prod.tax_rate }}% GST</span></td>
+                    <td><strong>{{ prod.quantity }}</strong></td>
+                    <td><span class="badge {{ prod.badge }}">{{ prod.status }}</span></td>
+                    <td>
+                        <div style="display:flex; gap:6px; flex-wrap:nowrap;">
+                            <button type="button" class="btn btn-sm btn-outline" onclick="viewProductDetails('{{ prod.id }}')">
+                                Details
+                            </button>
+                            <button type="button"
+                                    class="btn btn-sm btn-secondary"
+                                    data-id="{{ prod.id }}"
+                                    data-name="{{ prod.name }}"
+                                    data-sku="{{ prod.sku }}"
+                                    data-category="{{ prod.category_id }}"
+                                    data-price="{{ prod.price }}"
+                                    data-cost="{{ prod.cost_price }}"
+                                    data-tax="{{ prod.tax_rate }}"
+                                    data-stock="{{ prod.quantity }}"
+                                    onclick="openEditProductModalFromEl(this)">
+                                Edit
+                            </button>
+                            <form action="{{ url_for('delete_product', product_id=prod.id) }}"
+                                  method="POST"
+                                  onsubmit="return confirmFormSubmit(event, 'Delete Product', 'Delete this product? Products referenced by historical tax invoices are protected.');"
+                                  style="display:inline;">
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="9" style="text-align:center; padding:40px; color:var(--muted)">
+                        No products match the current search or filter criteria.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {{ render_pagination(pagination, 'products') }}
+
+</div>
+
+<!-- ADD PRODUCT MODAL -->
+<div id="addProductModal" class="modal-backdrop" style="display:none;">
+    <div class="modal-box">
+        <div class="modal-header">
+            <h3>Add New Product</h3>
+            <button type="button" class="modal-close" onclick="closeAddProductModal()">×</button>
+        </div>
+
+        <form action="{{ url_for('add_product') }}" method="POST">
+            <div class="form-group">
+                <label>Product Name *</label>
+                <input type="text" name="name" class="form-control" placeholder="e.g. Khaadi Lawn 3-Piece Suit" required>
+            </div>
+
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label>SKU (Stock Keeping Unit) *</label>
+                    <input type="text" name="sku" class="form-control" placeholder="e.g. CLT-99001" required>
+                </div>
+
+                <div class="form-group">
+                    <label>Category *</label>
+                    <select name="category_id" class="form-control" required>
+                        <option value="">Select Category</option>
+                        {% for cat in categories %}
+                            <option value="{{ cat._id }}">{{ cat.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label>Selling Price (Rs.) *</label>
+                    <input type="number" step="0.01" min="0" name="price" class="form-control" placeholder="2500.00" required>
+                </div>
+
+                <div class="form-group">
+                    <label>Cost Price (Rs.) *</label>
+                    <input type="number" step="0.01" min="0" name="cost_price" class="form-control" placeholder="1500.00" required>
+                </div>
+            </div>
+
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label>Sales Tax Rate (GST %) *</label>
+                    <select name="tax_rate" class="form-control" required>
+                        {% for tr in tax_rates %}
+                            <option value="{{ tr.rate }}" {% if tr.rate == 18 %}selected{% endif %}>
+                                {{ tr.name }} ({{ tr.rate }}%)
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Initial Stock Units *</label>
+                    <input type="number" min="0" name="stock" class="form-control" value="50" required>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Description</label>
+                <textarea name="description" class="form-control" rows="2" placeholder="Fabric, size, and collection details..."></textarea>
+            </div>
+
+            <div class="modal-actions">
+                <button type="button" class="btn btn-secondary" onclick="closeAddProductModal()">Cancel</button>
+                <button type="submit" class="btn btn-primary">Save Product</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- EDIT PRODUCT MODAL -->
+<div id="editProductModal" class="modal-backdrop" style="display:none;">
+    <div class="modal-box">
+        <div class="modal-header">
+            <h3>Edit Product</h3>
+            <button type="button" class="modal-close" onclick="closeEditProductModal()">×</button>
+        </div>
+
+        <form id="editProductForm" method="POST">
+            <div class="form-group">
+                <label>Product Name *</label>
+                <input type="text" name="name" id="editProdName" class="form-control" required>
+            </div>
+
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label>SKU *</label>
+                    <input type="text" name="sku" id="editProdSku" class="form-control" required>
+                </div>
+
+                <div class="form-group">
+                    <label>Category *</label>
+                    <select name="category_id" id="editProdCategory" class="form-control" required>
+                        {% for cat in categories %}
+                            <option value="{{ cat._id }}">{{ cat.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label>Selling Price (Rs.) *</label>
+                    <input type="number" step="0.01" min="0" name="price" id="editProdPrice" class="form-control" required>
+                </div>
+
+                <div class="form-group">
+                    <label>Cost Price (Rs.) *</label>
+                    <input type="number" step="0.01" min="0" name="cost_price" id="editProdCostPrice" class="form-control" required>
+                </div>
+            </div>
+
+            <div class="form-grid-2">
+                <div class="form-group">
+                    <label>Tax Rate (%) *</label>
+                    <input type="number" step="0.1" min="0" max="100" name="tax_rate" id="editProdTaxRate" class="form-control" required>
+                </div>
+
+                <div class="form-group">
+                    <label>Stock Quantity *</label>
+                    <input type="number" min="0" name="stock" id="editProdStock" class="form-control" required>
+                </div>
+            </div>
+
+            <div class="modal-actions">
+                <button type="button" class="btn btn-secondary" onclick="closeEditProductModal()">Cancel</button>
+                <button type="submit" class="btn btn-primary">Update Product</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+function openAddProductModal() {
+    document.getElementById("addProductModal").style.display = "flex";
+}
+function closeAddProductModal() {
+    document.getElementById("addProductModal").style.display = "none";
+}
+function openEditProductModalFromEl(btn) {
+    const d = btn.dataset;
+    document.getElementById("editProductForm").action = "/products/edit/" + d.id;
+    document.getElementById("editProdName").value = d.name;
+    document.getElementById("editProdSku").value = d.sku;
+    document.getElementById("editProdCategory").value = d.category;
+    document.getElementById("editProdPrice").value = d.price;
+    document.getElementById("editProdCostPrice").value = d.cost;
+    document.getElementById("editProdTaxRate").value = d.tax;
+    document.getElementById("editProdStock").value = d.stock;
+    document.getElementById("editProductModal").style.display = "flex";
+}
+function closeEditProductModal() {
+    document.getElementById("editProductModal").style.display = "none";
+}
+</script>
+{% endblock %}
